@@ -5,6 +5,7 @@ edition = "2024"
 build = "build.rs"
 
 [dependencies]
+pulldown-cmark = { version = "0.13.4", default-features = false }
 slint = "1.14.1"
 
 [build-dependencies]
