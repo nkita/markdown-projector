@@ -43,19 +43,19 @@ pub fn estimate_block_height(block: &RenderBlock) -> f32 {
     match block {
         RenderBlock::Heading { level, text } => {
             let line_height = if *level <= 1 {
-                36.0
+                40.0
             } else if *level == 2 {
-                30.0
+                34.0
             } else {
-                26.0
+                30.0
             };
 
-            wrapped_line_count(text, ESTIMATED_TEXT_WIDTH_CHARS) as f32 * line_height + 16.0
+            wrapped_line_count(text, ESTIMATED_TEXT_WIDTH_CHARS) as f32 * line_height + 28.0
         }
         RenderBlock::Paragraph { text } => {
-            wrapped_line_count(text, ESTIMATED_TEXT_WIDTH_CHARS) as f32 * 22.0 + 14.0
+            wrapped_line_count(text, ESTIMATED_TEXT_WIDTH_CHARS) as f32 * 24.0 + 18.0
         }
-        RenderBlock::CodeBlock { text } => text.lines().count().max(1) as f32 * 20.0 + 28.0,
+        RenderBlock::CodeBlock { text } => text.lines().count().max(1) as f32 * 22.0 + 32.0,
     }
 }
 

@@ -96,7 +96,9 @@ Layout estimation and visible block metadata.
 
 The current layout is estimated, not measured by the UI engine. Any change that
 depends on precise text metrics should account for possible drift between Rust
-estimates and Slint-rendered text.
+estimates and Slint-rendered text. Height estimates should stay conservative
+enough to avoid block overlap when Slint's actual text layout is taller than the
+Rust-side estimate.
 
 ### `src/ui_model.rs`
 
@@ -155,6 +157,20 @@ the failure message, and the error is also printed to stderr.
 
 This keeps the viewer usable even when a file cannot be opened while avoiding a
 larger error UI.
+
+## Windows Desktop Packaging
+
+Release builds on Windows use the GUI subsystem so the application starts like a
+desktop app without opening a command prompt window.
+
+GitHub Actions should publish both:
+
+- A portable `markdown-viewer.exe`.
+- A `markdown-viewer-setup.exe` installer generated with Inno Setup.
+
+The installer is responsible for installing the executable under Program Files
+and creating Start Menu and optional Desktop shortcuts. The portable executable
+is still useful for quick testing and manual distribution.
 
 ## Performance Constraints
 

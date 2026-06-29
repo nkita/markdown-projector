@@ -30,12 +30,23 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
 
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress --yes
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target\installer
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\markdown-viewer.iss
+
       - name: Show sccache stats
         run: sccache --show-stats
 
-      - name: Upload Windows executable
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: markdown-viewer-windows
-          path: target/release/markdown-viewer.exe
+          path: |
+            target/release/markdown-viewer.exe
+            target/installer/markdown-viewer-setup.exe
           if-no-files-found: error
