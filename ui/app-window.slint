@@ -1,7 +1,7 @@
-import { ScrollView } from "std-widgets.slint";
+import { Button, ScrollView } from "std-widgets.slint";
 
 export struct MarkdownBlock {
-    kind: string,
+    kind: int,
     level: int,
     text: string,
     top: float,
@@ -12,7 +12,10 @@ export component AppWindow inherits Window {
     in property <string> document-title: "Markdown Viewer";
     in property <[MarkdownBlock]> document-blocks;
     in property <float> total-height: 1;
+    private property <int> kind-heading: 1;
+    private property <int> kind-code: 3;
     callback visible-range-changed(float, float);
+    callback open-file-requested();
 
     width: 720px;
     height: 520px;
@@ -22,11 +25,24 @@ export component AppWindow inherits Window {
         padding: 16px;
         spacing: 12px;
 
-        Text {
-            text: root.document-title;
-            color: #202124;
-            font-size: 18px;
-            font-weight: 700;
+        HorizontalLayout {
+            spacing: 12px;
+
+            Text {
+                text: root.document-title;
+                color: #202124;
+                font-size: 18px;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+
+            Button {
+                text: "Open";
+                clicked => {
+                    root.open-file-requested();
+                }
+            }
         }
 
         Rectangle {
@@ -61,21 +77,21 @@ export component AppWindow inherits Window {
                         x: 8px;
                         y: block.top * 1px + 8px;
                         width: parent.width - 16px;
-                        height: max(block.height * 1px, block-text.preferred-height + (block.kind == "code" ? 16px : 0px));
-                        background: block.kind == "code" ? #eceff3 : #00000000;
-                        border-radius: block.kind == "code" ? 4px : 0px;
+                        height: max(block.height * 1px, block-text.preferred-height + (block.kind == root.kind-code ? 16px : 0px));
+                        background: block.kind == root.kind-code ? #eceff3 : #00000000;
+                        border-radius: block.kind == root.kind-code ? 4px : 0px;
 
                         block-text := Text {
                             width: parent.width - 16px;
                             x: 8px;
-                            y: block.kind == "code" ? 8px : 0px;
+                            y: block.kind == root.kind-code ? 8px : 0px;
                             text: block.text;
                             color: #202124;
-                            font-family: block.kind == "code" ? "monospace" : "";
-                            font-size: block.kind == "heading"
+                            font-family: block.kind == root.kind-code ? "monospace" : "";
+                            font-size: block.kind == root.kind-heading
                                 ? (block.level <= 1 ? 28px : block.level == 2 ? 22px : 18px)
                                 : 14px;
-                            font-weight: block.kind == "heading" ? 700 : 400;
+                            font-weight: block.kind == root.kind-heading ? 700 : 400;
                             wrap: word-wrap;
                         }
                     }

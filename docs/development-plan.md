@@ -110,12 +110,17 @@ Measure:
 - Render time for large files
 - Scroll responsiveness
 
+## Current Status
+
+Steps 1 through 5 are implemented, and the first pass of Step 6 is in place:
+
+- The app accepts a Markdown file path from the command line.
+- The file is parsed with `pulldown-cmark`.
+- Heading, paragraph, and code block render models are displayed in Slint.
+- Layout metadata is cached per block.
+- Only the visible block range plus overscan is passed to the UI.
+- Markdown parsing, layout, document state, and UI model conversion are split into separate Rust modules.
+
 ## Current Next Step
 
-Implement Step 1 and Step 2 first:
-
-```sh
-cargo run -- sample.md
-```
-
-The app should open the file and show the Markdown source as non-editable, scrollable plain text.
+Continue Step 6 by improving layout accuracy. The current implementation estimates text height from a fixed character width, so window resizing, long words, and non-Latin text can make the Rust layout cache diverge from Slint's measured text height.

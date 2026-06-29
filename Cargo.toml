@@ -6,6 +6,7 @@ build = "build.rs"
 
 [dependencies]
 pulldown-cmark = { version = "0.13.4", default-features = false }
+rfd = "0.16.0"
 slint = "1.14.1"
 
 [build-dependencies]
