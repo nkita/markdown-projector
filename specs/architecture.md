@@ -114,8 +114,12 @@ Native UI definition.
 
 - Defines `MarkdownBlock` for the generated Rust bindings.
 - Defines `AppWindow` properties and callbacks.
-- Provides the top bar, open button, scroll view, and block rendering.
+- Provides the native menu bar, scroll view, and block rendering.
 - Positions blocks by their Rust-calculated `top` and `height` values.
+- Uses read-only selectable text inputs for rendered block text so users can
+  select and copy Markdown content without enabling editing.
+- Uses an app-defined wide vertical scrollbar for better pointer usability on
+  desktop Windows.
 
 The UI should stay minimal and keep the rendered Markdown view as the primary
 experience.

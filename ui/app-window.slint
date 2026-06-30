@@ -1,5 +1,3 @@
-import { Button, ScrollView } from "std-widgets.slint";
-
 export struct MarkdownBlock {
     kind: int,
     level: int,
@@ -19,80 +17,125 @@ export component AppWindow inherits Window {
 
     width: 720px;
     height: 520px;
+    resize-border-width: 6px;
     title: root.document-title;
 
-    VerticalLayout {
-        padding: 16px;
-        spacing: 12px;
+    MenuBar {
+        Menu {
+            title: "File";
 
-        HorizontalLayout {
-            spacing: 12px;
-
-            Text {
-                text: root.document-title;
-                color: #202124;
-                font-size: 18px;
-                font-weight: 700;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-
-            Button {
-                text: "Open";
-                clicked => {
+            MenuItem {
+                title: "Open";
+                activated => {
                     root.open-file-requested();
                 }
             }
         }
+    }
+
+    VerticalLayout {
+        padding: 0px;
+        spacing: 0px;
 
         Rectangle {
             vertical-stretch: 1;
             horizontal-stretch: 1;
+            min-height: 120px;
             background: #f7f7f8;
             border-color: #dadce0;
             border-width: 1px;
-            border-radius: 6px;
+            border-radius: 0px;
 
-            scroll := ScrollView {
-                x: 8px;
-                y: 8px;
-                width: parent.width - 16px;
-                height: parent.height - 16px;
-                viewport-width: self.visible-width;
-                viewport-height: max(self.visible-height, root.total-height * 1px);
+            flick := Flickable {
+                x: 12px;
+                y: 12px;
+                width: parent.width - 46px;
+                height: parent.height - 24px;
+                viewport-width: self.width;
+                viewport-height: max(self.height, root.total-height * 1px);
+                interactive: false;
 
                 changed viewport-y => {
-                    root.visible-range-changed(scroll.viewport-y / 1px, scroll.visible-height / 1px);
+                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px);
                 }
 
-                changed visible-height => {
-                    root.visible-range-changed(scroll.viewport-y / 1px, scroll.visible-height / 1px);
+                changed height => {
+                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px);
                 }
 
                 content := Rectangle {
-                    width: scroll.visible-width;
+                    width: flick.width;
                     height: root.total-height * 1px;
 
                     for block in root.document-blocks : Rectangle {
                         x: 8px;
-                        y: block.top * 1px + 8px;
+                        y: block.top * 1px;
                         width: parent.width - 16px;
-                        height: max(block.height * 1px, block-text.preferred-height + (block.kind == root.kind-code ? 16px : 0px));
+                        height: block.height * 1px;
                         background: block.kind == root.kind-code ? #eceff3 : #00000000;
                         border-radius: block.kind == root.kind-code ? 4px : 0px;
 
-                        block-text := Text {
+                        block-text := TextInput {
                             width: parent.width - 16px;
                             x: 8px;
                             y: block.kind == root.kind-code ? 8px : 0px;
+                            height: parent.height - (block.kind == root.kind-code ? 16px : 0px);
                             text: block.text;
+                            read-only: true;
+                            enabled: true;
+                            single-line: false;
+                            wrap: word-wrap;
                             color: #202124;
+                            selection-background-color: #bfd7ff;
+                            selection-foreground-color: #101418;
                             font-family: block.kind == root.kind-code ? "monospace" : "";
                             font-size: block.kind == root.kind-heading
                                 ? (block.level <= 1 ? 28px : block.level == 2 ? 22px : 18px)
                                 : 14px;
                             font-weight: block.kind == root.kind-heading ? 700 : 400;
-                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            scrollbar := Rectangle {
+                width: 22px;
+                x: parent.width - self.width - 8px;
+                y: 12px;
+                height: parent.height - 24px;
+                background: #e1e4e8;
+                border-radius: 6px;
+                visible: root.total-height * 1px > flick.height;
+
+                property <length> maximum: max(0px, root.total-height * 1px - flick.height);
+                property <length> thumb-height: max(44px, self.height * flick.height / max(root.total-height * 1px, flick.height));
+                property <length> thumb-y: self.maximum <= 0px ? 0px : (-flick.viewport-y / self.maximum) * (self.height - self.thumb-height);
+
+                thumb := Rectangle {
+                    x: 3px;
+                    y: scrollbar.thumb-y;
+                    width: parent.width - 6px;
+                    height: scrollbar.thumb-height;
+                    background: drag.has-hover || drag.pressed ? #5f6b7a : #7d8794;
+                    border-radius: 6px;
+                }
+
+                drag := TouchArea {
+                    width: parent.width;
+                    height: parent.height;
+                    property <length> start-viewport-y;
+                    property <length> start-mouse-y;
+
+                    pointer-event(event) => {
+                        if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                            self.start-viewport-y = flick.viewport-y;
+                            self.start-mouse-y = self.mouse-y;
+                        }
+                    }
+
+                    moved => {
+                        if self.pressed && scrollbar.maximum > 0px {
+                            flick.viewport-y = max(-scrollbar.maximum, min(0px, self.start-viewport-y - (self.mouse-y - self.start-mouse-y) * scrollbar.maximum / max(1px, scrollbar.height - scrollbar.thumb-height)));
                         }
                     }
                 }
