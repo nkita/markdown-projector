@@ -10,9 +10,11 @@ export component AppWindow inherits Window {
     in property <string> document-title: "Markdown Viewer";
     in property <[MarkdownBlock]> document-blocks;
     in property <float> total-height: 1;
+    out property <float> current-viewport-width: 640;
+    out property <float> current-viewport-height: 520;
     private property <int> kind-heading: 1;
     private property <int> kind-code: 3;
-    callback visible-range-changed(float, float);
+    callback visible-range-changed(float, float, float);
     callback open-file-requested();
 
     width: 720px;
@@ -34,6 +36,8 @@ export component AppWindow inherits Window {
     }
 
     VerticalLayout {
+        width: root.width;
+        height: root.height;
         padding: 0px;
         spacing: 0px;
 
@@ -56,11 +60,17 @@ export component AppWindow inherits Window {
                 interactive: false;
 
                 changed viewport-y => {
-                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px);
+                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px, flick.width / 1px);
                 }
 
                 changed height => {
-                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px);
+                    root.current-viewport-height = flick.height / 1px;
+                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px, flick.width / 1px);
+                }
+
+                changed width => {
+                    root.current-viewport-width = flick.width / 1px;
+                    root.visible-range-changed(flick.viewport-y / 1px, flick.height / 1px, flick.width / 1px);
                 }
 
                 content := Rectangle {

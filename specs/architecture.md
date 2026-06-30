@@ -66,6 +66,7 @@ Document-level state and viewport selection.
 - Loads Markdown from the CLI argument or file dialog path.
 - Builds layout-ready blocks from Markdown text.
 - Stores cumulative block top positions and total document height.
+- Recomputes estimated block heights when the viewport width changes.
 - Tracks the currently materialized visible range.
 - Uses binary search over cumulative positions to select visible blocks.
 
@@ -89,8 +90,10 @@ about Slint types or viewport layout.
 Layout estimation and visible block metadata.
 
 - Wraps `RenderBlock` values in `LayoutBlock`.
-- Estimates block heights using simple heuristics.
+- Estimates block heights from simple text-width and wrapping heuristics.
 - Builds cumulative top positions.
+- Re-estimates existing blocks for a new viewport width without reparsing
+  Markdown.
 - Defines overscan through `OVERSCAN_PX`.
 - Provides `VisibleBlock` references for the selected viewport range.
 
@@ -129,15 +132,16 @@ experience.
 The app does not pass the entire document to Slint on every scroll event.
 Instead:
 
-1. Slint reports `viewport-y` and visible height through
+1. Slint reports `viewport-y`, visible height, and visible width through
    `visible-range-changed`.
 2. Rust converts the negative scroll coordinate into a positive document-space
    viewport top.
-3. `Document` checks whether the requested viewport is already covered by the
+3. `Document` updates estimated block heights if the visible width changed.
+4. `Document` checks whether the requested viewport is already covered by the
    cached visible range.
-4. If not covered, `Document` selects blocks that intersect the viewport plus
+5. If not covered, `Document` selects blocks that intersect the viewport plus
    overscan.
-5. Only those blocks are converted into `MarkdownBlock` values and assigned to
+6. Only those blocks are converted into `MarkdownBlock` values and assigned to
    `document-blocks`.
 
 This keeps the UI model smaller for large documents and reduces repeated work
@@ -187,9 +191,9 @@ is still useful for quick testing and manual distribution.
 
 Current known limitation:
 
-- Layout height is estimated from fixed character counts. Resizing, long words,
-  font differences, and non-Latin text can make Rust's layout estimate diverge
-  from Slint's actual text layout.
+- Layout height is estimated from approximate character width. Long words, font
+  differences, and non-Latin text can make Rust's layout estimate diverge from
+  Slint's actual text layout.
 
 ## Testing Strategy
 

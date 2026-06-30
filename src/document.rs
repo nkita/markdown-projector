@@ -1,6 +1,7 @@
 use crate::{
     layout::{
         LayoutBlock, OVERSCAN_PX, VisibleBlock, block_bottom, cumulative_layout, layout_blocks,
+        relayout_blocks,
     },
     markdown::parse_markdown_blocks,
 };
@@ -11,9 +12,12 @@ pub struct Document {
     blocks: Vec<LayoutBlock>,
     cumulative_tops: Vec<f32>,
     total_height: f32,
+    layout_width_px: f32,
     visible_start_y: f32,
     visible_end_y: f32,
 }
+
+const DEFAULT_LAYOUT_WIDTH_PX: f32 = 640.0;
 
 pub fn load_document() -> Document {
     let mut args = env::args_os();
@@ -30,7 +34,10 @@ pub fn load_document() -> Document {
 
 impl Document {
     pub fn new(title: String, markdown: impl AsRef<str>) -> Self {
-        let blocks = layout_blocks(parse_markdown_blocks(markdown.as_ref()));
+        let blocks = layout_blocks(
+            parse_markdown_blocks(markdown.as_ref()),
+            DEFAULT_LAYOUT_WIDTH_PX,
+        );
         let (cumulative_tops, total_height) = cumulative_layout(&blocks);
 
         Self {
@@ -38,6 +45,7 @@ impl Document {
             blocks,
             cumulative_tops,
             total_height,
+            layout_width_px: DEFAULT_LAYOUT_WIDTH_PX,
             visible_start_y: 0.0,
             visible_end_y: 0.0,
         }
@@ -67,6 +75,22 @@ impl Document {
 
     pub fn total_height(&self) -> f32 {
         self.total_height.max(1.0)
+    }
+
+    pub fn relayout_for_width(&mut self, width_px: f32) -> bool {
+        let width_px = width_px.max(1.0);
+        if (self.layout_width_px - width_px).abs() < 1.0 {
+            return false;
+        }
+
+        relayout_blocks(&mut self.blocks, width_px);
+        let (cumulative_tops, total_height) = cumulative_layout(&self.blocks);
+        self.cumulative_tops = cumulative_tops;
+        self.total_height = total_height;
+        self.layout_width_px = width_px;
+        self.visible_start_y = 0.0;
+        self.visible_end_y = 0.0;
+        true
     }
 
     pub fn visible_range_contains(&self, viewport_top: f32, viewport_bottom: f32) -> bool {
@@ -150,5 +174,15 @@ mod tests {
         drop(visible);
 
         assert!(document.visible_range_contains(0.0, 100.0));
+    }
+
+    #[test]
+    fn relayouts_for_changed_view_width() {
+        let mut document = Document::new("test.md".to_string(), &"x".repeat(200));
+        let initial_height = document.total_height();
+
+        assert!(document.relayout_for_width(120.0));
+        assert!(document.total_height() > initial_height);
+        assert!(!document.visible_range_contains(0.0, 100.0));
     }
 }
